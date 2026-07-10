@@ -15,6 +15,8 @@ from typing import Optional
 
 import httpx
 
+from backend.config import EASYOCR_GPU, EASYOCR_LANGUAGES
+
 logger = logging.getLogger(__name__)
 
 OLLAMA_API_URL = "http://localhost:11434/api/generate"
@@ -22,9 +24,12 @@ VLM_MODEL_NAME = "qwen2.5vl:3b"
 
 
 class OCRService:
-    """Ollama VLM wrapper for full-page data extraction."""
+    """Ollama VLM wrapper plus EasyOCR fallback text reader."""
 
     _instance: Optional["OCRService"] = None
+
+    def __init__(self) -> None:
+        self._easyocr_reader = None
 
     @classmethod
     def get_instance(cls) -> "OCRService":
@@ -72,6 +77,8 @@ class OCRService:
             "format": "json",  # Force JSON output if supported by model
         }
 
+        response_text = ""
+
         try:
             # VLM inference can take 10-60s depending on the GPU/RAM
             with httpx.Client(timeout=120.0) as client:
@@ -81,6 +88,9 @@ class OCRService:
 
             result_json = response.json()
             response_text = result_json.get("response", "").strip()
+            if not response_text:
+                logger.warning("Ollama returned an empty response")
+                return {}
 
             # Clean up potential markdown formatting from the response
             if response_text.startswith("```json"):
@@ -100,3 +110,50 @@ class OCRService:
         except Exception as exc:
             logger.error("Ollama extraction failed: %s", exc)
             return {}
+
+    def extract_all_text(self, image_path: Path | str) -> list[tuple[object, str, float]]:
+        """Run EasyOCR on an image and return raw text detections.
+
+        The MRZ fallback pipeline still needs line-level OCR when the VLM
+        misses or mangles the MRZ. EasyOCR is loaded lazily so the normal VLM
+        path does not pay its startup cost.
+        """
+        image_path = Path(image_path)
+        if not image_path.is_file():
+            logger.error("Image not found for EasyOCR: %s", image_path)
+            return []
+
+        try:
+            reader = self._get_easyocr_reader()
+            results = reader.readtext(str(image_path), detail=1, paragraph=False)
+        except Exception as exc:
+            logger.error("EasyOCR extraction failed: %s", exc)
+            return []
+
+        normalized: list[tuple[object, str, float]] = []
+        for item in results:
+            if len(item) < 3:
+                continue
+            bbox, text, confidence = item[0], str(item[1]), float(item[2])
+            normalized.append((bbox, text, confidence))
+
+        return normalized
+
+    def _get_easyocr_reader(self):
+        if self._easyocr_reader is None:
+            try:
+                import easyocr
+            except ImportError as exc:
+                raise RuntimeError(
+                    "EasyOCR is required for the MRZ fallback. "
+                    "Install dependencies with: pip install -r requirements.txt"
+                ) from exc
+
+            logger.info(
+                "Loading EasyOCR reader (languages=%s, gpu=%s)...",
+                EASYOCR_LANGUAGES,
+                EASYOCR_GPU,
+            )
+            self._easyocr_reader = easyocr.Reader(EASYOCR_LANGUAGES, gpu=EASYOCR_GPU)
+
+        return self._easyocr_reader

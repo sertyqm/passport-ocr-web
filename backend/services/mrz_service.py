@@ -193,6 +193,28 @@ def _fix_numeric_fields(line: str) -> str:
     return "".join(chars)
 
 
+def _select_mrz_lines(lines: list[str]) -> tuple[str, str]:
+    """Pick TD3 MRZ lines in semantic order.
+
+    EasyOCR does not guarantee top-to-bottom ordering. For passports, the
+    first line starts with ``P<`` while the second line contains the document
+    number, nationality, dates, and check digits.
+    """
+    candidates = sorted(lines, key=len, reverse=True)
+    first_idx = next(
+        (idx for idx, line in enumerate(candidates) if line.startswith("P<")),
+        -1,
+    )
+    if first_idx == -1:
+        first_idx = next(
+            (idx for idx, line in enumerate(candidates) if line.startswith("P")),
+            0,
+        )
+    line1 = candidates.pop(first_idx)
+    line2 = candidates[0] if candidates else ""
+    return line1[:44].ljust(44, "<"), _fix_numeric_fields(line2[:44].ljust(44, "<"))
+
+
 def read_mrz_text(
     image_path: Path,
     image: Optional[NDArray[np.uint8]] = None,
@@ -268,10 +290,7 @@ def read_mrz_text(
         logger.warning("Expected ≥2 MRZ lines, got %d", len(lines))
         return _fallback_mrz_from_full_ocr(image_path)
 
-    # Take the two longest lines (should be the 44-char MRZ lines)
-    lines.sort(key=len, reverse=True)
-    line1 = lines[0][:44].ljust(44, "<")
-    line2 = _fix_numeric_fields(lines[1][:44].ljust(44, "<"))
+    line1, line2 = _select_mrz_lines(lines)
 
     avg_conf = sum(confidences) / len(confidences) if confidences else 0.0
     mrz_string = f"{line1}\n{line2}"
@@ -301,9 +320,7 @@ def _fallback_mrz_from_full_ocr(
     if len(mrz_candidates) < 2:
         return None, 0.0
 
-    mrz_candidates.sort(key=lambda t: len(t[0]), reverse=True)
-    line1 = mrz_candidates[0][0][:44].ljust(44, "<")
-    line2 = _fix_numeric_fields(mrz_candidates[1][0][:44].ljust(44, "<"))
+    line1, line2 = _select_mrz_lines([candidate[0] for candidate in mrz_candidates])
     avg_conf = (mrz_candidates[0][1] + mrz_candidates[1][1]) / 2
     return f"{line1}\n{line2}", avg_conf
 

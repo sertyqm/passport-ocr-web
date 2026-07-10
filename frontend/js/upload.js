@@ -14,7 +14,7 @@ class UploadHandler {
     this.fileInput = document.getElementById(fileInputId);
     this.onFileSelected = onFileSelected;
 
-    this.ALLOWED_TYPES = ['image/jpeg', 'image/png'];
+    this.ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
     this.MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
     this._dragCounter = 0; // Handles nested drag events
@@ -108,7 +108,7 @@ class UploadHandler {
     if (!this.ALLOWED_TYPES.includes(file.type)) {
       return {
         title: 'Invalid File Type',
-        message: `Please upload a JPEG or PNG image. You selected a "${file.type || 'unknown'}" file.`,
+        message: `Please upload a JPEG, PNG, or WebP image. You selected a "${file.type || 'unknown'}" file.`,
       };
     }
     if (file.size > this.MAX_SIZE_BYTES) {

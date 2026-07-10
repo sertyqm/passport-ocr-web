@@ -167,8 +167,8 @@ async def scan_passport(file: UploadFile) -> ScanResponse:
                         if mrz_parsed.sex: passport_data.sex = mrz_parsed.sex
 
                     confidence.mrz_read = 0.95
-                    confidence.overall = 0.98
                     mrz_result_success = mrz_parsed.mrz_valid
+                    confidence.overall = 0.98 if mrz_parsed.mrz_valid else 0.55
                 else:
                     confidence.mrz_read = 0.0
 
@@ -193,8 +193,26 @@ async def scan_passport(file: UploadFile) -> ScanResponse:
                         if fallback_result.passport_data.date_of_birth: passport_data.date_of_birth = fallback_result.passport_data.date_of_birth
                         if fallback_result.passport_data.expiry_date: passport_data.expiry_date = fallback_result.passport_data.expiry_date
                         if fallback_result.passport_data.sex: passport_data.sex = fallback_result.passport_data.sex
+                    elif not any((
+                        passport_data.name,
+                        passport_data.passport_number,
+                        passport_data.nationality,
+                        passport_data.date_of_birth,
+                        passport_data.expiry_date,
+                        passport_data.sex,
+                    )):
+                        # If the VLM produced no usable fields, show the best parsed
+                        # fallback fields but keep mrz_valid=false so the UI signals
+                        # that the data needs review.
+                        if fallback_result.passport_data.name: passport_data.name = fallback_result.passport_data.name
+                        if fallback_result.passport_data.passport_number: passport_data.passport_number = fallback_result.passport_data.passport_number
+                        if fallback_result.passport_data.nationality: passport_data.nationality = fallback_result.passport_data.nationality
+                        if fallback_result.passport_data.date_of_birth: passport_data.date_of_birth = fallback_result.passport_data.date_of_birth
+                        if fallback_result.passport_data.expiry_date: passport_data.expiry_date = fallback_result.passport_data.expiry_date
+                        if fallback_result.passport_data.sex: passport_data.sex = fallback_result.passport_data.sex
     
                     confidence.mrz_read = fallback_result.confidence.mrz_read
+                    confidence.overall = fallback_result.confidence.overall
                 else:
                     logger.warning("EasyOCR fallback also failed to extract a valid MRZ.")
 
