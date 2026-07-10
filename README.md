@@ -7,6 +7,7 @@ It was originally adapted from a Tesseract-style OCR workflow, then rebuilt as a
 ## Features
 
 - Local VLM extraction through Ollama, configured for `qwen2.5vl:3b`
+- Document type classification for passports, ID cards, and other documents
 - Structured JSON output for name, passport number, nationality, dates, sex, and MRZ
 - MRZ parsing and check-digit validation with the `mrz` library
 - EasyOCR fallback for MRZ recovery when the VLM result is missing or invalid
@@ -60,6 +61,7 @@ Example response:
   "success": true,
   "processing_time_ms": 1234,
   "passport_data": {
+    "document_type": "passport",
     "name": "ERIKSSON, ANNA MARIA",
     "passport_number": "L898902C3",
     "nationality": "UTO",

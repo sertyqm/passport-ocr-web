@@ -193,14 +193,80 @@ def _fix_numeric_fields(line: str) -> str:
     return "".join(chars)
 
 
-def _select_mrz_lines(lines: list[str]) -> tuple[str, str]:
-    """Pick TD3 MRZ lines in semantic order.
+def _normalize_mrz_candidate(line: str) -> str:
+    """Repair common first-character OCR slips before MRZ line selection."""
+    line = _fix_common_ocr_errors(line)
+    if re.match(r"^<[A-Z]{3}", line):
+        return f"I{line}"
+    if re.match(r"^[I1][A-Z]{3}", line):
+        return f"I<{line[1:]}"
+    return line
 
-    EasyOCR does not guarantee top-to-bottom ordering. For passports, the
-    first line starts with ``P<`` while the second line contains the document
-    number, nationality, dates, and check digits.
-    """
-    candidates = sorted(lines, key=len, reverse=True)
+
+def _fix_td1_second_line(line: str) -> str:
+    """Fix numeric OCR slips in TD1 line 2."""
+    if len(line) < 30:
+        return line
+
+    chars = list(line)
+    numeric_positions = (
+        list(range(0, 7))
+        + list(range(8, 15))
+        + [29]
+    )
+    for pos in numeric_positions:
+        ch = chars[pos]
+        if ch == "O":
+            chars[pos] = "0"
+        elif ch in ("I", "L", "|"):
+            chars[pos] = "1"
+        elif ch == "S":
+            chars[pos] = "5"
+        elif ch == "B":
+            chars[pos] = "8"
+    return "".join(chars)
+
+
+def _select_mrz_lines(lines: list[str]) -> list[str]:
+    """Pick MRZ lines in semantic order for TD1, TD2, or TD3 documents."""
+    candidates = [_normalize_mrz_candidate(line) for line in lines]
+
+    td1_line_1 = next(
+        (
+            line
+            for line in candidates
+            if re.match(r"^I<[A-Z]{3}", line) and len(line) >= 25
+        ),
+        None,
+    )
+    td1_line_2 = next(
+        (
+            line
+            for line in candidates
+            if re.match(r"^\d{6}[0-9A-Z<][MFX<]\d{6}", line) and len(line) >= 25
+        ),
+        None,
+    )
+    td1_line_3 = next(
+        (
+            line
+            for line in candidates
+            if "<<" in line
+            and re.search(r"[A-Z]", line)
+            and line != td1_line_1
+            and line != td1_line_2
+        ),
+        None,
+    )
+
+    if td1_line_1 and td1_line_2 and td1_line_3:
+        return [
+            td1_line_1[:30].ljust(30, "<"),
+            _fix_td1_second_line(td1_line_2[:30].ljust(30, "<")),
+            td1_line_3[:30].ljust(30, "<"),
+        ]
+
+    candidates = sorted(candidates, key=len, reverse=True)
     first_idx = next(
         (idx for idx, line in enumerate(candidates) if line.startswith("P<")),
         -1,
@@ -212,7 +278,7 @@ def _select_mrz_lines(lines: list[str]) -> tuple[str, str]:
         )
     line1 = candidates.pop(first_idx)
     line2 = candidates[0] if candidates else ""
-    return line1[:44].ljust(44, "<"), _fix_numeric_fields(line2[:44].ljust(44, "<"))
+    return [line1[:44].ljust(44, "<"), _fix_numeric_fields(line2[:44].ljust(44, "<"))]
 
 
 def read_mrz_text(
@@ -282,7 +348,7 @@ def read_mrz_text(
     confidences: list[float] = []
     for _bbox, text, conf in results:
         cleaned = _fix_common_ocr_errors(text)
-        if len(cleaned) >= 30:  # plausible MRZ line
+        if len(cleaned) >= 25 and ("<" in cleaned or re.match(r"^\d{6}", cleaned)):
             lines.append(cleaned)
             confidences.append(conf)
 
@@ -290,10 +356,10 @@ def read_mrz_text(
         logger.warning("Expected ≥2 MRZ lines, got %d", len(lines))
         return _fallback_mrz_from_full_ocr(image_path)
 
-    line1, line2 = _select_mrz_lines(lines)
+    selected_lines = _select_mrz_lines(lines)
 
     avg_conf = sum(confidences) / len(confidences) if confidences else 0.0
-    mrz_string = f"{line1}\n{line2}"
+    mrz_string = "\n".join(selected_lines)
     logger.info("MRZ read (avg conf %.2f): %s", avg_conf, mrz_string)
     return mrz_string, avg_conf
 
@@ -314,15 +380,15 @@ def _fallback_mrz_from_full_ocr(
     mrz_candidates: list[tuple[str, float]] = []
     for _bbox, text, conf in results:
         cleaned = _fix_common_ocr_errors(text)
-        if len(cleaned) >= 40 and ("<" in cleaned or cleaned.startswith("P")):
+        if len(cleaned) >= 25 and ("<" in cleaned or re.match(r"^\d{6}", cleaned)):
             mrz_candidates.append((cleaned, conf))
 
     if len(mrz_candidates) < 2:
         return None, 0.0
 
-    line1, line2 = _select_mrz_lines([candidate[0] for candidate in mrz_candidates])
+    selected_lines = _select_mrz_lines([candidate[0] for candidate in mrz_candidates])
     avg_conf = (mrz_candidates[0][1] + mrz_candidates[1][1]) / 2
-    return f"{line1}\n{line2}", avg_conf
+    return "\n".join(selected_lines), avg_conf
 
 
 # ──────────────────────────────────────────────
@@ -383,16 +449,19 @@ def parse_mrz(mrz_string: str) -> Optional[PassportData]:
             # TD1: exactly 30 chars per line
             lines = [line[:30].ljust(30, '<') for line in lines]
             checker = TD1CodeChecker("\n".join(lines))
+            document_type = "id_card"
         else:
             max_len = max(len(l) for l in lines)
             if max_len <= 38:
                 # TD2: exactly 36 chars per line
                 lines = [line[:36].ljust(36, '<') for line in lines]
                 checker = TD2CodeChecker("\n".join(lines))
+                document_type = "id_card"
             else:
                 # TD3: exactly 44 chars per line
                 lines = [line[:44].ljust(44, '<') for line in lines]
                 checker = TD3CodeChecker("\n".join(lines))
+                document_type = "passport"
                 
         fields = checker.fields()
 
@@ -402,6 +471,7 @@ def parse_mrz(mrz_string: str) -> Optional[PassportData]:
         full_name = f"{surname}, {given_names}".strip(", ")
 
         return PassportData(
+            document_type=document_type,
             name=full_name or None,
             passport_number=(
                 fields.document_number.replace("<", "").strip()
@@ -430,6 +500,8 @@ def _all_check_digits_ok(checker: object) -> bool:
     check digits valid only if all of them pass.
     """
     try:
+        if not bool(getattr(checker, "result", False)):
+            return False
         report = checker.report  # type: ignore[attr-defined]
         # ``report`` is a human-readable string — look for "FAIL"
         return "FAIL" not in str(report).upper()

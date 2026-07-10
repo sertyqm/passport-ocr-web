@@ -19,7 +19,6 @@ import uuid
 from pathlib import Path
 from typing import Optional
 
-import cv2
 from fastapi import APIRouter, HTTPException, UploadFile, status
 
 from backend.config import ALLOWED_CONTENT_TYPES, MAX_FILE_SIZE, UPLOAD_DIR
@@ -113,22 +112,45 @@ async def scan_passport(file: UploadFile) -> ScanResponse:
                 detail=f"Image pre-processing failed: {exc}",
             ) from exc
 
-        # Load original (colour) image for face detection
-        original_img = cv2.imread(str(tmp_path))
-
         # ── 4. Ollama VLM Extraction ────────────────
-        ocr = OCRService.get_instance()
-        vlm_data = ocr.extract_passport_data(tmp_path)
-        
         passport_data = PassportData()
         confidence = ConfidenceScores()
         mrz_result_success = False
+        mrz_pipeline_parsed = False
+
+        if preprocessed_path is not None:
+            mrz_result = mrz_service.run_pipeline(preprocessed_path, image=preprocessed_img)
+            if mrz_result.success:
+                mrz_pipeline_parsed = True
+                passport_data.mrz_line_1 = mrz_result.passport_data.mrz_line_1
+                passport_data.mrz_line_2 = mrz_result.passport_data.mrz_line_2
+                passport_data.mrz_line_3 = mrz_result.passport_data.mrz_line_3
+                passport_data.document_type = mrz_result.passport_data.document_type
+                passport_data.mrz_valid = mrz_result.passport_data.mrz_valid
+                passport_data.check_digits_valid = mrz_result.passport_data.check_digits_valid
+                confidence.mrz_read = mrz_result.confidence.mrz_read
+                confidence.overall = mrz_result.confidence.overall
+
+                if mrz_result.passport_data.mrz_valid:
+                    mrz_result_success = True
+                    if mrz_result.passport_data.name: passport_data.name = mrz_result.passport_data.name
+                    if mrz_result.passport_data.passport_number: passport_data.passport_number = mrz_result.passport_data.passport_number
+                    if mrz_result.passport_data.nationality: passport_data.nationality = mrz_result.passport_data.nationality
+                    if mrz_result.passport_data.date_of_birth: passport_data.date_of_birth = mrz_result.passport_data.date_of_birth
+                    if mrz_result.passport_data.expiry_date: passport_data.expiry_date = mrz_result.passport_data.expiry_date
+                    if mrz_result.passport_data.sex: passport_data.sex = mrz_result.passport_data.sex
+
+        vlm_data = {}
+        if not mrz_result_success and not mrz_pipeline_parsed:
+            ocr = OCRService.get_instance()
+            vlm_data = ocr.extract_passport_data(tmp_path)
         
         if vlm_data:
             mrz_result_success = True
             confidence.overall = 0.90
             
             # Map Ollama output to PassportData
+            passport_data.document_type = vlm_data.get("document_type")
             passport_data.name = vlm_data.get("name")
             passport_data.passport_number = vlm_data.get("passport_number")
             passport_data.nationality = vlm_data.get("nationality")
@@ -154,6 +176,7 @@ async def scan_passport(file: UploadFile) -> ScanResponse:
                     passport_data.mrz_line_1 = mrz_parsed.mrz_line_1
                     passport_data.mrz_line_2 = mrz_parsed.mrz_line_2
                     passport_data.mrz_line_3 = mrz_parsed.mrz_line_3
+                    passport_data.document_type = mrz_parsed.document_type or passport_data.document_type
                     passport_data.mrz_valid = mrz_parsed.mrz_valid
                     passport_data.check_digits_valid = mrz_parsed.check_digits_valid
                     
@@ -173,7 +196,7 @@ async def scan_passport(file: UploadFile) -> ScanResponse:
                     confidence.mrz_read = 0.0
 
         # ── 4.5 Fallback to EasyOCR if VLM MRZ is missing or invalid ──
-        if not mrz_result_success:
+        if not mrz_result_success and not mrz_pipeline_parsed:
             logger.info("VLM MRZ extraction missing or invalid. Falling back to EasyOCR.")
             if preprocessed_path is not None:
                 fallback_result = mrz_service.run_pipeline(preprocessed_path, image=preprocessed_img)
@@ -183,27 +206,11 @@ async def scan_passport(file: UploadFile) -> ScanResponse:
                     passport_data.mrz_line_1 = fallback_result.passport_data.mrz_line_1
                     passport_data.mrz_line_2 = fallback_result.passport_data.mrz_line_2
                     passport_data.mrz_line_3 = fallback_result.passport_data.mrz_line_3
+                    passport_data.document_type = fallback_result.passport_data.document_type or passport_data.document_type
                     passport_data.mrz_valid = fallback_result.passport_data.mrz_valid
                     passport_data.check_digits_valid = fallback_result.passport_data.check_digits_valid
                     
                     if fallback_result.passport_data.mrz_valid:
-                        if fallback_result.passport_data.name: passport_data.name = fallback_result.passport_data.name
-                        if fallback_result.passport_data.passport_number: passport_data.passport_number = fallback_result.passport_data.passport_number
-                        if fallback_result.passport_data.nationality: passport_data.nationality = fallback_result.passport_data.nationality
-                        if fallback_result.passport_data.date_of_birth: passport_data.date_of_birth = fallback_result.passport_data.date_of_birth
-                        if fallback_result.passport_data.expiry_date: passport_data.expiry_date = fallback_result.passport_data.expiry_date
-                        if fallback_result.passport_data.sex: passport_data.sex = fallback_result.passport_data.sex
-                    elif not any((
-                        passport_data.name,
-                        passport_data.passport_number,
-                        passport_data.nationality,
-                        passport_data.date_of_birth,
-                        passport_data.expiry_date,
-                        passport_data.sex,
-                    )):
-                        # If the VLM produced no usable fields, show the best parsed
-                        # fallback fields but keep mrz_valid=false so the UI signals
-                        # that the data needs review.
                         if fallback_result.passport_data.name: passport_data.name = fallback_result.passport_data.name
                         if fallback_result.passport_data.passport_number: passport_data.passport_number = fallback_result.passport_data.passport_number
                         if fallback_result.passport_data.nationality: passport_data.nationality = fallback_result.passport_data.nationality

@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 class PassportData(BaseModel):
     """Structured passport fields extracted from OCR + MRZ parsing."""
 
+    document_type: Optional[str] = Field(None, description="passport, id_card, or other")
     name: Optional[str] = Field(None, description="Full name (surname, given names)")
     passport_number: Optional[str] = Field(None, description="Travel-document number")
     nationality: Optional[str] = Field(None, description="3-letter ISO nationality code")

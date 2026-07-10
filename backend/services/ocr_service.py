@@ -56,14 +56,16 @@ class OCRService:
             b64_image = base64.b64encode(f.read()).decode("utf-8")
 
         prompt = (
-            "You are an expert passport data extractor. Look at this passport image "
-            "and extract the following fields exactly as they appear: "
+            "You are an expert identity-document data extractor. Look at this document image "
+            "and first identify document_type as one of: 'passport', 'id_card', or 'other'. Then "
+            "extract the following fields exactly as they appear: "
             "Name, Passport Number, Nationality, Date of Birth, Date of Issue, Date of Expiry, Sex. "
-            "Also, extract the raw Machine Readable Zone (MRZ) block at the bottom of the passport. "
+            "Also, extract the raw Machine Readable Zone (MRZ) block at the bottom of the document. "
             "CRITICAL MRZ RULES: The MRZ block consists of exactly 2 or 3 lines of text containing ONLY uppercase letters, numbers, and '<' characters. "
-            "ID Cards have 3 lines. Passports have 2 lines. Do NOT truncate any lines. Do NOT add any spaces to the MRZ. "
+            "TD1 ID cards have exactly 3 lines of 30 characters. TD3 passports have exactly 2 lines of 44 characters. "
+            "Do NOT truncate any lines. Do NOT add any spaces to the MRZ. "
             "Return the data ONLY as a strict, valid JSON object with the following keys: "
-            "'name', 'passport_number', 'nationality', 'date_of_birth', 'date_of_issue', 'expiry_date', 'sex', 'raw_mrz'. "
+            "'document_type', 'name', 'passport_number', 'nationality', 'date_of_birth', 'date_of_issue', 'expiry_date', 'sex', 'raw_mrz'. "
             "IMPORTANT: 'raw_mrz' MUST be a JSON array of strings, where each string is one line of the MRZ block. Do NOT return it as a single continuous string. "
             "Do not include any other text, markdown formatting, or explanation. "
             "If a field is not found or unreadable, set its value to null."
