@@ -3,109 +3,138 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="PassportAI — AI-powered passport scanner. Extract passport data instantly with advanced OCR and MRZ validation.">
-  <meta property="og:title" content="PassportAI — Intelligent Passport Scanner">
-  <meta property="og:description" content="Scan and extract passport data instantly using AI-powered OCR technology.">
+  <meta name="description" content="PassportAI - local VLM passport extraction with MRZ validation and portrait detection.">
+  <meta property="og:title" content="PassportAI - Local Passport Intelligence">
+  <meta property="og:description" content="Extract structured passport data using a local Qwen vision model, MRZ checks, and portrait detection.">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#0a0e27">
-  <title>PassportAI — Intelligent Passport Scanner</title>
+  <meta name="theme-color" content="#11130f">
+  <title>PassportAI - Local Passport Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css?v=2">
 </head>
 <body>
 
-  <!-- ═══════════════════════════════════════════════ HEADER ═══ -->
   <header class="app-header">
     <div class="header-inner container">
       <a href="/" class="logo" aria-label="PassportAI Home">
-        <!-- Passport shield icon -->
-        <svg class="logo-icon" width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <rect x="4" y="2" width="24" height="28" rx="4" stroke="url(#logo-grad)" stroke-width="2.2"/>
-          <circle cx="16" cy="14" r="5" stroke="url(#logo-grad)" stroke-width="1.8"/>
-          <path d="M9 24h14" stroke="url(#logo-grad)" stroke-width="1.8" stroke-linecap="round"/>
-          <path d="M11 27h10" stroke="url(#logo-grad)" stroke-width="1.4" stroke-linecap="round" opacity="0.6"/>
-          <defs>
-            <linearGradient id="logo-grad" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse">
-              <stop stop-color="var(--accent-primary)"/>
-              <stop offset="1" stop-color="var(--accent-secondary)"/>
-            </linearGradient>
-          </defs>
+        <svg class="logo-icon" width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+          <rect x="6" y="3.5" width="22" height="27" rx="3.5" stroke="currentColor" stroke-width="2"/>
+          <path d="M11 23.5h12M12.5 26.5h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="17" cy="14" r="4.5" stroke="currentColor" stroke-width="1.6"/>
         </svg>
-        <span class="logo-text">Passport<span class="logo-ai">AI</span></span>
+        <span class="logo-text">Passport<span>AI</span></span>
       </a>
 
+      <div class="header-status" aria-label="System status">
+        <span class="status-chip">
+          <span class="status-dot"></span>
+          Local VLM
+        </span>
+        <span class="status-chip muted">MRZ checks</span>
+      </div>
+
       <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle theme">
-        <!-- Sun icon (shown in dark mode → click to go light) -->
-        <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="5"/>
-          <line x1="12" y1="1" x2="12" y2="3"/>
-          <line x1="12" y1="21" x2="12" y2="23"/>
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-          <line x1="1" y1="12" x2="3" y2="12"/>
-          <line x1="21" y1="12" x2="23" y2="12"/>
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        <svg class="icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
         </svg>
-        <!-- Moon icon (shown in light mode → click to go dark) -->
-        <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        <svg class="icon-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8z"/>
         </svg>
       </button>
     </div>
   </header>
 
-  <!-- ═══════════════════════════════════════════════ MAIN ═══ -->
   <main id="app" class="container">
 
-    <!-- ─────────────────── UPLOAD SECTION ─────────────────── -->
     <section id="upload-section" class="section upload-section">
-      <div class="hero-text">
-        <h1 class="hero-title">Scan Your Passport <span class="gradient-text">in Seconds</span></h1>
-        <p class="hero-subtitle">AI-powered data extraction with MRZ validation. Upload a passport image and let our engine do the rest — fast, accurate, and secure.</p>
-      </div>
+      <div class="hero-shell">
+        <div class="hero-copy">
+          <p class="eyebrow">Local document intelligence</p>
+          <h1 class="hero-title">Turn passport images into reviewable structured data.</h1>
+          <p class="hero-subtitle">
+            A focused scanner workspace for Qwen VLM extraction, MRZ verification, and portrait capture.
+            Upload a scan and inspect exactly what the model found.
+          </p>
 
-      <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="Upload passport image">
-        <div class="drop-zone-content">
-          <!-- Passport upload illustration -->
-          <div class="upload-icon-wrapper">
-            <svg class="upload-icon" width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <rect x="12" y="6" width="40" height="52" rx="6" stroke="currentColor" stroke-width="2" opacity="0.3"/>
-              <rect x="16" y="10" width="32" height="44" rx="4" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
-              <circle cx="32" cy="28" r="8" stroke="currentColor" stroke-width="1.8"/>
-              <path d="M22 44h20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              <path d="M26 48h12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
-              <path d="M32 2v8M28 6l4-4 4 4" stroke="var(--accent-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="upload-arrow"/>
-            </svg>
+          <div class="pipeline-list" aria-label="Extraction pipeline">
+            <div class="pipeline-item">
+              <span class="pipeline-index">01</span>
+              <div>
+                <strong>Vision extraction</strong>
+                <span>Local Ollama/Qwen model reads the page.</span>
+              </div>
+            </div>
+            <div class="pipeline-item">
+              <span class="pipeline-index">02</span>
+              <div>
+                <strong>MRZ validation</strong>
+                <span>Fallback OCR and check-digit logic review the machine-readable zone.</span>
+              </div>
+            </div>
+            <div class="pipeline-item">
+              <span class="pipeline-index">03</span>
+              <div>
+                <strong>Audit-ready output</strong>
+                <span>Export the structured response as JSON for downstream systems.</span>
+              </div>
+            </div>
           </div>
-          <p class="drop-zone-text">Drop passport image here or <span class="drop-zone-browse">click to browse</span></p>
-          <p class="drop-zone-hint">JPEG, PNG, or WebP · Max 10 MB</p>
         </div>
-        <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
-      </div>
 
-      <!-- Features strip -->
-      <div class="features-strip">
-        <div class="feature-item">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-success)" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-          <span>Instant Results</span>
-        </div>
-        <div class="feature-item">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span>Secure Processing</span>
-        </div>
-        <div class="feature-item">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-secondary)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>
-          <span>MRZ Validation</span>
+        <div class="intake-panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">Input</p>
+              <h2>Passport scan</h2>
+            </div>
+            <span class="privacy-badge">Local first</span>
+          </div>
+
+          <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="Upload passport image">
+            <div class="drop-zone-content">
+              <div class="upload-icon-wrapper">
+                <svg class="upload-icon" width="66" height="66" viewBox="0 0 66 66" fill="none" aria-hidden="true">
+                  <rect x="13" y="8" width="40" height="50" rx="5" stroke="currentColor" stroke-width="2"/>
+                  <path d="M22 43h22M24 48h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  <circle cx="33" cy="28" r="8" stroke="currentColor" stroke-width="1.8"/>
+                  <path class="upload-arrow" d="M33 5v12M28 10l5-5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <p class="drop-zone-text">Drop a passport image here</p>
+              <p class="drop-zone-hint">or click to browse JPEG, PNG, or WebP up to 10 MB</p>
+            </div>
+            <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
+          </div>
+
+          <div class="intake-meta">
+            <div>
+              <span class="meta-label">Runtime</span>
+              <strong>Ollama</strong>
+            </div>
+            <div>
+              <span class="meta-label">Model</span>
+              <strong>Qwen VLM</strong>
+            </div>
+            <div>
+              <span class="meta-label">Exports</span>
+              <strong>JSON</strong>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ─────────────────── PROCESSING SECTION ─────────────── -->
     <section id="processing-section" class="section processing-section hidden">
-      <div class="processing-card glass-card">
+      <div class="processing-card">
+        <div class="processing-copy">
+          <p class="eyebrow">Live scan</p>
+          <h2>Reading document zones</h2>
+          <p id="processing-status" class="processing-status">Uploading passport image...</p>
+        </div>
+
         <div class="passport-preview-wrapper">
           <img id="passport-preview" class="passport-preview" src="" alt="Passport preview">
           <div class="scan-overlay">
@@ -118,152 +147,150 @@
             <span class="corner corner-br"></span>
           </div>
         </div>
-        <div class="processing-info">
-          <div class="progress-bar-wrapper">
-            <div class="progress-bar">
-              <div id="progress-fill" class="progress-fill"></div>
-            </div>
+
+        <div class="progress-bar-wrapper">
+          <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
           </div>
-          <p id="processing-status" class="processing-status">Uploading passport image…</p>
-          <div class="processing-steps">
-            <div class="step" data-step="upload">
-              <span class="step-dot"></span>
-              <span class="step-label">Upload</span>
-            </div>
-            <div class="step" data-step="ocr">
-              <span class="step-dot"></span>
-              <span class="step-label">OCR Scan</span>
-            </div>
-            <div class="step" data-step="mrz">
-              <span class="step-dot"></span>
-              <span class="step-label">MRZ Parse</span>
-            </div>
-            <div class="step" data-step="validate">
-              <span class="step-dot"></span>
-              <span class="step-label">Validate</span>
-            </div>
+        </div>
+
+        <div class="processing-steps">
+          <div class="step" data-step="upload">
+            <span class="step-dot"></span>
+            <span class="step-label">Upload</span>
+          </div>
+          <div class="step" data-step="ocr">
+            <span class="step-dot"></span>
+            <span class="step-label">VLM read</span>
+          </div>
+          <div class="step" data-step="mrz">
+            <span class="step-dot"></span>
+            <span class="step-label">MRZ parse</span>
+          </div>
+          <div class="step" data-step="validate">
+            <span class="step-dot"></span>
+            <span class="step-label">Validate</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ─────────────────── RESULTS SECTION ────────────────── -->
     <section id="results-section" class="section results-section hidden">
-
-      <!-- Success banner -->
-      <div class="success-banner glass-card">
-        <div class="success-checkmark">
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-            <circle cx="24" cy="24" r="22" stroke="var(--accent-success)" stroke-width="2.5" class="checkmark-circle"/>
-            <path d="M14 24l7 7 13-13" stroke="var(--accent-success)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="checkmark-check"/>
-          </svg>
+      <div class="results-header">
+        <div class="success-banner">
+          <div class="success-checkmark">
+            <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="21" stroke="currentColor" stroke-width="2.5" class="checkmark-circle"/>
+              <path d="M14 24l7 7 13-13" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="checkmark-check"/>
+            </svg>
+          </div>
+          <div class="success-info">
+            <p class="eyebrow">Extraction report</p>
+            <h2 class="success-title">Scan complete</h2>
+            <p id="processing-time" class="success-meta">Processed in --ms</p>
+          </div>
         </div>
-        <div class="success-info">
-          <h2 class="success-title">Scan Complete</h2>
-          <p id="processing-time" class="success-meta">Processed in —ms</p>
+
+        <div class="export-actions" style="--i:11">
+          <button id="btn-copy-json" class="btn btn-ghost" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span class="btn-label">Copy JSON</span>
+            <span class="btn-copied">Copied</span>
+          </button>
+          <button id="btn-download-json" class="btn btn-ghost" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download JSON
+          </button>
+          <button id="btn-scan-another" class="btn btn-primary" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            Scan another
+          </button>
         </div>
       </div>
 
       <div class="results-grid">
-
-        <!-- Left column: Passport image + portrait -->
         <div class="results-left">
-          <div class="passport-viewer glass-card" style="--i:0">
-            <h3 class="card-title">Scanned Document</h3>
+          <div class="passport-viewer report-card" style="--i:0">
+            <div class="card-heading">
+              <h3 class="card-title">Document image</h3>
+              <span class="tag">source</span>
+            </div>
             <img id="result-passport-image" class="result-passport-image" src="" alt="Scanned passport">
           </div>
 
-          <div id="portrait-card" class="portrait-card glass-card" style="--i:1">
-            <h3 class="card-title">Extracted Portrait</h3>
+          <div id="portrait-card" class="portrait-card report-card" style="--i:1">
+            <div class="card-heading">
+              <h3 class="card-title">Portrait crop</h3>
+              <span class="tag">face</span>
+            </div>
             <div class="portrait-wrapper">
               <img id="result-portrait" class="result-portrait" src="" alt="Extracted portrait photo">
             </div>
           </div>
         </div>
 
-        <!-- Right column: Data fields + confidence + MRZ + export -->
         <div class="results-right">
-
-          <!-- Name (hero field) -->
-          <div class="name-card glass-card" style="--i:2">
-            <span class="field-label">Full Name</span>
+          <div class="name-card report-card" style="--i:2">
+            <span class="field-label">Full name</span>
             <span id="field-name" class="field-value field-name"></span>
           </div>
 
-          <!-- Data fields grid -->
           <div class="data-fields-grid">
-            <div class="field-card glass-card" style="--i:3">
-              <span class="field-label">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 10h20"/></svg>
-                Passport Number
-              </span>
+            <div class="field-card report-card" style="--i:3">
+              <span class="field-label">Passport number</span>
               <span id="field-passport-number" class="field-value field-mono"></span>
             </div>
-            <div class="field-card glass-card" style="--i:4">
-              <span class="field-label">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20"/></svg>
-                Nationality
-              </span>
+            <div class="field-card report-card" style="--i:4">
+              <span class="field-label">Nationality</span>
               <span id="field-nationality" class="field-value"></span>
             </div>
-            <div class="field-card glass-card" style="--i:5">
-              <span class="field-label">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                Date of Birth
-              </span>
+            <div class="field-card report-card" style="--i:5">
+              <span class="field-label">Date of birth</span>
               <span id="field-dob" class="field-value"></span>
             </div>
-            <div class="field-card glass-card" style="--i:6">
-              <span class="field-label">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                Sex
-              </span>
+            <div class="field-card report-card" style="--i:6">
+              <span class="field-label">Sex</span>
               <span id="field-sex" class="field-value"></span>
             </div>
-            <div class="field-card glass-card" style="--i:7">
-              <span class="field-label">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                Date of Issue
-              </span>
+            <div class="field-card report-card" style="--i:7">
+              <span class="field-label">Date of issue</span>
               <span id="field-issue-date" class="field-value"></span>
             </div>
-            <div class="field-card glass-card" style="--i:8">
-              <span class="field-label">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                Expiry Date
-              </span>
+            <div class="field-card report-card" style="--i:8">
+              <span class="field-label">Expiry date</span>
               <span id="field-expiry" class="field-value"></span>
             </div>
           </div>
 
-          <!-- Confidence meter -->
-          <div class="confidence-card glass-card" style="--i:9">
-            <h3 class="card-title">Confidence Score</h3>
+          <div class="confidence-card report-card" style="--i:9">
+            <div class="card-heading">
+              <h3 class="card-title">Quality signals</h3>
+              <span id="confidence-label" class="tag">--</span>
+            </div>
             <div class="confidence-meter">
-              <div class="confidence-track">
-                <div id="confidence-fill" class="confidence-fill" style="--confidence:0%"></div>
-              </div>
               <div class="confidence-labels">
                 <span id="confidence-value" class="confidence-value">0%</span>
-                <span id="confidence-label" class="confidence-label">—</span>
+                <span class="confidence-caption">overall confidence</span>
+              </div>
+              <div class="confidence-track">
+                <div id="confidence-fill" class="confidence-fill" style="--confidence:0%"></div>
               </div>
             </div>
             <div class="confidence-details">
               <div class="confidence-detail">
-                <span class="detail-label">MRZ Read</span>
-                <span id="confidence-mrz" class="detail-value">—</span>
+                <span class="detail-label">MRZ read</span>
+                <span id="confidence-mrz" class="detail-value">--</span>
               </div>
               <div class="confidence-detail">
-                <span class="detail-label">Face Detected</span>
-                <span id="confidence-face" class="detail-value">—</span>
+                <span class="detail-label">Face detected</span>
+                <span id="confidence-face" class="detail-value">--</span>
               </div>
             </div>
           </div>
 
-          <!-- MRZ Display -->
-          <div class="mrz-card glass-card" style="--i:10">
+          <div class="mrz-card report-card" style="--i:10">
             <div class="mrz-header">
-              <h3 class="card-title">Machine Readable Zone</h3>
+              <h3 class="card-title">Machine readable zone</h3>
               <span id="mrz-badge" class="mrz-badge"></span>
             </div>
             <div class="mrz-display">
@@ -271,56 +298,37 @@
               <code id="mrz-line-2" class="mrz-line"></code>
             </div>
           </div>
-
-          <!-- Export buttons -->
-          <div class="export-actions" style="--i:11">
-            <button id="btn-copy-json" class="btn btn-ghost" type="button">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-              <span class="btn-label">Copy JSON</span>
-              <span class="btn-copied">Copied!</span>
-            </button>
-            <button id="btn-download-json" class="btn btn-ghost" type="button">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Download JSON
-            </button>
-            <button id="btn-scan-another" class="btn btn-primary" type="button">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
-              Scan Another
-            </button>
-          </div>
         </div>
       </div>
     </section>
 
-    <!-- ─────────────────── ERROR SECTION ──────────────────── -->
     <section id="error-section" class="section error-section hidden">
-      <div class="error-card glass-card">
+      <div class="error-card report-card">
         <div class="error-icon-wrapper">
-          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--accent-error)" stroke-width="1.5" stroke-linecap="round">
+          <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
             <circle cx="12" cy="12" r="10"/>
             <line x1="12" y1="8" x2="12" y2="12"/>
             <line x1="12" y1="16" x2="12.01" y2="16"/>
           </svg>
         </div>
-        <h2 class="error-title">Something went wrong</h2>
+        <p class="eyebrow">Scan failed</p>
+        <h2 class="error-title">Could not complete extraction</h2>
         <p id="error-message" class="error-message">An unexpected error occurred. Please try again.</p>
         <button id="btn-retry" class="btn btn-primary" type="button">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
-          Try Again
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          Try again
         </button>
       </div>
     </section>
 
   </main>
 
-  <!-- ═══════════════════════════════════════════════ FOOTER ══ -->
   <footer class="app-footer">
     <div class="container footer-inner">
-      <p class="footer-text">Built with <span class="footer-tech">Ollama + Qwen VLM</span> · <span class="footer-tech">MRZ validation</span> · <span class="footer-tech">FastAPI</span></p>
+      <p class="footer-text">Ollama + Qwen VLM <span></span> MRZ validation <span></span> FastAPI</p>
     </div>
   </footer>
 
-  <!-- Scripts -->
   <script src="js/theme.js"></script>
   <script src="js/upload.js"></script>
   <script src="js/results.js"></script>

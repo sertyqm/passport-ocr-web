@@ -136,7 +136,7 @@ class PassportApp {
         if (percent >= 30) {
           this._setStepState('upload', 'done');
           this._setStepState('ocr', 'active');
-          this._setProcessingStatus('Running OCR engine…');
+          this._setProcessingStatus('Running local vision model...');
         }
         if (percent >= 60) {
           this._setStepState('ocr', 'done');
@@ -170,7 +170,7 @@ class PassportApp {
 
     } catch (err) {
       console.error('[PassportAI] Scan error:', err);
-      this._showError('Scan Failed', err.message || 'An unexpected error occurred.');
+      this._showError('Extraction failed', err.message || 'An unexpected error occurred.');
     }
   }
 
