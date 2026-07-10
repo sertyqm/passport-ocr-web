@@ -63,15 +63,15 @@
             <div class="pipeline-item">
               <span class="pipeline-index">01</span>
               <div>
-                <strong>Vision extraction</strong>
-                <span>Local Ollama/Qwen model reads the page.</span>
+                <strong>MRZ-first extraction</strong>
+                <span>EasyOCR reads the machine-readable zone before the local model is used.</span>
               </div>
             </div>
             <div class="pipeline-item">
               <span class="pipeline-index">02</span>
               <div>
                 <strong>MRZ validation</strong>
-                <span>Fallback OCR and check-digit logic review the machine-readable zone.</span>
+                <span>Check-digit logic verifies passport and ID-card fields.</span>
               </div>
             </div>
             <div class="pipeline-item">
@@ -161,7 +161,7 @@
           </div>
           <div class="step" data-step="ocr">
             <span class="step-dot"></span>
-            <span class="step-label">VLM read</span>
+            <span class="step-label">OCR read</span>
           </div>
           <div class="step" data-step="mrz">
             <span class="step-dot"></span>
@@ -296,6 +296,7 @@
             <div class="mrz-display">
               <code id="mrz-line-1" class="mrz-line"></code>
               <code id="mrz-line-2" class="mrz-line"></code>
+              <code id="mrz-line-3" class="mrz-line hidden"></code>
             </div>
           </div>
         </div>

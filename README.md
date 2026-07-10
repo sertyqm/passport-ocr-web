@@ -48,6 +48,36 @@ The backend expects Ollama at:
 http://localhost:11434/api/generate
 ```
 
+## Configuration
+
+The app runs with safe local defaults, but these environment variables can be
+overridden when needed:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `OLLAMA_API_URL` | `http://localhost:11434/api/generate` | Ollama generate endpoint |
+| `VLM_MODEL_NAME` | `qwen2.5vl:3b` | Local vision model name |
+| `EASYOCR_GPU` | `false` | Set to `true` to let EasyOCR use CUDA |
+
+Example:
+
+```bash
+EASYOCR_GPU=true VLM_MODEL_NAME=qwen2.5vl:3b python -m backend.main
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:EASYOCR_GPU = "true"
+python -m backend.main
+```
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
 ## API
 
 ### `POST /api/scan`

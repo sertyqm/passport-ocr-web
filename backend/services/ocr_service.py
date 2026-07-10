@@ -15,13 +15,14 @@ from typing import Optional
 
 import httpx
 
-from backend.config import EASYOCR_GPU, EASYOCR_LANGUAGES
+from backend.config import (
+    EASYOCR_GPU,
+    EASYOCR_LANGUAGES,
+    OLLAMA_API_URL,
+    VLM_MODEL_NAME,
+)
 
 logger = logging.getLogger(__name__)
-
-OLLAMA_API_URL = "http://localhost:11434/api/generate"
-VLM_MODEL_NAME = "qwen2.5vl:3b"
-
 
 class OCRService:
     """Ollama VLM wrapper plus EasyOCR fallback text reader."""

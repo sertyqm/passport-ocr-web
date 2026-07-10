@@ -55,7 +55,13 @@ class ResultsRenderer {
     this._renderConfidence(confidence);
 
     // MRZ
-    this._renderMRZ(pd.mrz_line_1, pd.mrz_line_2, pd.mrz_valid, pd.check_digits_valid);
+    this._renderMRZ(
+      pd.mrz_line_1,
+      pd.mrz_line_2,
+      pd.mrz_line_3,
+      pd.mrz_valid,
+      pd.check_digits_valid
+    );
 
     // Bind export buttons
     this._bindExportButtons();
@@ -154,13 +160,18 @@ class ResultsRenderer {
 
   /* ─── MRZ ───────────────────────────────────────────────────── */
 
-  _renderMRZ(line1, line2, mrzValid, checkDigitsValid) {
+  _renderMRZ(line1, line2, line3, mrzValid, checkDigitsValid) {
     const line1El = document.getElementById('mrz-line-1');
     const line2El = document.getElementById('mrz-line-2');
+    const line3El = document.getElementById('mrz-line-3');
     const badge = document.getElementById('mrz-badge');
 
     if (line1El) line1El.textContent = line1 || '—';
     if (line2El) line2El.textContent = line2 || '';
+    if (line3El) {
+      line3El.textContent = line3 || '';
+      line3El.classList.toggle('hidden', !line3);
+    }
 
     if (badge) {
       const isValid = mrzValid && checkDigitsValid;
@@ -260,7 +271,7 @@ class ResultsRenderer {
     const fields = [
       'field-name', 'field-passport-number', 'field-nationality',
       'field-dob', 'field-sex', 'field-issue-date', 'field-expiry',
-      'mrz-line-1', 'mrz-line-2', 'confidence-value', 'confidence-mrz',
+      'mrz-line-1', 'mrz-line-2', 'mrz-line-3', 'confidence-value', 'confidence-mrz',
       'confidence-face', 'confidence-label', 'processing-time'
     ];
     fields.forEach((id) => this._setField(id, ''));

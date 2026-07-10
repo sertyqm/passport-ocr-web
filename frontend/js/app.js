@@ -136,7 +136,7 @@ class PassportApp {
         if (percent >= 30) {
           this._setStepState('upload', 'done');
           this._setStepState('ocr', 'active');
-          this._setProcessingStatus('Running local vision model...');
+          this._setProcessingStatus('Reading document text...');
         }
         if (percent >= 60) {
           this._setStepState('ocr', 'done');

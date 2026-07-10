@@ -35,6 +35,32 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
 
+PASSPORT_FIELD_NAMES = (
+    "document_type",
+    "name",
+    "passport_number",
+    "nationality",
+    "date_of_birth",
+    "date_of_issue",
+    "expiry_date",
+    "sex",
+)
+
+
+def _has_value(value: object) -> bool:
+    return value is not None and value != ""
+
+
+def _copy_present_fields(target: PassportData, source: object, field_names: tuple[str, ...]) -> None:
+    """Copy only non-empty fields so partial OCR does not erase better data."""
+    for field_name in field_names:
+        if isinstance(source, dict):
+            value = source.get(field_name)
+        else:
+            value = getattr(source, field_name, None)
+        if _has_value(value):
+            setattr(target, field_name, value)
+
 
 # ──────────────────────────────────────────────
 # POST /api/scan
@@ -135,12 +161,7 @@ async def scan_passport(file: UploadFile) -> ScanResponse:
                 # tell the UI that the result needs verification; blank fields
                 # give the user nothing useful and prevent the VLM fallback
                 # from improving the scan.
-                if mrz_result.passport_data.name: passport_data.name = mrz_result.passport_data.name
-                if mrz_result.passport_data.passport_number: passport_data.passport_number = mrz_result.passport_data.passport_number
-                if mrz_result.passport_data.nationality: passport_data.nationality = mrz_result.passport_data.nationality
-                if mrz_result.passport_data.date_of_birth: passport_data.date_of_birth = mrz_result.passport_data.date_of_birth
-                if mrz_result.passport_data.expiry_date: passport_data.expiry_date = mrz_result.passport_data.expiry_date
-                if mrz_result.passport_data.sex: passport_data.sex = mrz_result.passport_data.sex
+                _copy_present_fields(passport_data, mrz_result.passport_data, PASSPORT_FIELD_NAMES)
                 mrz_result_success = mrz_result.passport_data.mrz_valid
 
         vlm_data = {}
@@ -152,15 +173,9 @@ async def scan_passport(file: UploadFile) -> ScanResponse:
             mrz_result_success = True
             confidence.overall = 0.90
             
-            # Map Ollama output to PassportData
-            passport_data.document_type = vlm_data.get("document_type")
-            passport_data.name = vlm_data.get("name")
-            passport_data.passport_number = vlm_data.get("passport_number")
-            passport_data.nationality = vlm_data.get("nationality")
-            passport_data.date_of_birth = vlm_data.get("date_of_birth")
-            passport_data.date_of_issue = vlm_data.get("date_of_issue")
-            passport_data.expiry_date = vlm_data.get("expiry_date")
-            passport_data.sex = vlm_data.get("sex")
+            # Map only present Ollama fields so partial JSON does not erase
+            # fields already recovered from the MRZ.
+            _copy_present_fields(passport_data, vlm_data, PASSPORT_FIELD_NAMES)
             
             # ── MRZ Validation & Override ─────────────────
             # Ensure raw_mrz is handled whether it's a string or a list of strings
@@ -185,12 +200,7 @@ async def scan_passport(file: UploadFile) -> ScanResponse:
                     
                     # Only override VLM data with MRZ data if the MRZ checksums actually passed
                     if mrz_parsed.mrz_valid:
-                        if mrz_parsed.name: passport_data.name = mrz_parsed.name
-                        if mrz_parsed.passport_number: passport_data.passport_number = mrz_parsed.passport_number
-                        if mrz_parsed.nationality: passport_data.nationality = mrz_parsed.nationality
-                        if mrz_parsed.date_of_birth: passport_data.date_of_birth = mrz_parsed.date_of_birth
-                        if mrz_parsed.expiry_date: passport_data.expiry_date = mrz_parsed.expiry_date
-                        if mrz_parsed.sex: passport_data.sex = mrz_parsed.sex
+                        _copy_present_fields(passport_data, mrz_parsed, PASSPORT_FIELD_NAMES)
 
                     confidence.mrz_read = 0.95
                     mrz_result_success = mrz_parsed.mrz_valid
@@ -214,12 +224,7 @@ async def scan_passport(file: UploadFile) -> ScanResponse:
                     passport_data.check_digits_valid = fallback_result.passport_data.check_digits_valid
                     
                     if fallback_result.passport_data.mrz_valid:
-                        if fallback_result.passport_data.name: passport_data.name = fallback_result.passport_data.name
-                        if fallback_result.passport_data.passport_number: passport_data.passport_number = fallback_result.passport_data.passport_number
-                        if fallback_result.passport_data.nationality: passport_data.nationality = fallback_result.passport_data.nationality
-                        if fallback_result.passport_data.date_of_birth: passport_data.date_of_birth = fallback_result.passport_data.date_of_birth
-                        if fallback_result.passport_data.expiry_date: passport_data.expiry_date = fallback_result.passport_data.expiry_date
-                        if fallback_result.passport_data.sex: passport_data.sex = fallback_result.passport_data.sex
+                        _copy_present_fields(passport_data, fallback_result.passport_data, PASSPORT_FIELD_NAMES)
     
                     confidence.mrz_read = fallback_result.confidence.mrz_read
                     confidence.overall = fallback_result.confidence.overall
