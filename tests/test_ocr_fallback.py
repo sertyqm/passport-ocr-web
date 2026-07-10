@@ -69,6 +69,32 @@ class OCRFallbackTests(unittest.TestCase):
         self.assertTrue(parsed.mrz_valid)
         self.assertTrue(parsed.check_digits_valid)
 
+    def test_read_mrz_text_repairs_checksum_protected_passport_number(self) -> None:
+        service = OCRService.get_instance()
+        service._easyocr_reader = _FakeEasyOCRReader([
+            ([], "P<KWTALSABAH<MAZEN<JARRAH<SABAH<MOHAMMAD<<<<", 0.94),
+            ([], "POOOOOOOO5KWT8401016M2110042284982734345<<14", 0.82),
+        ])
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            image_path = Path(tmp_dir) / "kuwait-passport.jpg"
+            image = np.full((120, 400, 3), 255, dtype=np.uint8)
+            cv2.imwrite(str(image_path), image)
+
+            with patch.object(mrz_service, "detect_mrz_region", return_value=(0, 0, 400, 120)):
+                mrz_text, _confidence = mrz_service.read_mrz_text(image_path, image=image)
+
+        parsed = mrz_service.parse_mrz(mrz_text or "")
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed.name, "ALSABAH MAZEN JARRAH SABAH MOHAMMAD")
+        self.assertEqual(parsed.passport_number, "P00000000")
+        self.assertEqual(parsed.nationality, "KWT")
+        self.assertEqual(parsed.sex, "M")
+        self.assertEqual(parsed.date_of_birth, "01/01/1984")
+        self.assertEqual(parsed.expiry_date, "04/10/2021")
+        self.assertTrue(parsed.mrz_valid)
+        self.assertTrue(parsed.check_digits_valid)
+
 
 if __name__ == "__main__":
     unittest.main()

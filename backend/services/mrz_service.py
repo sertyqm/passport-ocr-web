@@ -193,6 +193,33 @@ def _fix_numeric_fields(line: str) -> str:
     return "".join(chars)
 
 
+def _repair_td3_document_number(line_1: str, line_2: str) -> str:
+    """Correct unambiguous OCR look-alikes in a TD3 document number.
+
+    Passport numbers are alphanumeric, so replacing ``O`` with ``0`` blindly
+    would be unsafe. We only repair a long run of OCR look-alikes (for example
+    ``POOOOOOOO``) when converting the whole run produces a valid TD3 MRZ.
+    """
+    try:
+        from mrz.checker.td3 import TD3CodeChecker
+    except ImportError:
+        return line_2
+
+    alternatives = {"O": "0", "I": "1", "S": "5", "B": "8"}
+    ambiguous_positions = [index for index, char in enumerate(line_2[:9]) if char in alternatives]
+    if len(ambiguous_positions) < 3:
+        return line_2
+
+    candidate = list(line_2)
+    for index in ambiguous_positions:
+        candidate[index] = alternatives[candidate[index]]
+    candidate_line = "".join(candidate)
+    if TD3CodeChecker(f"{line_1}\n{candidate_line}").result:
+        logger.info("Repaired TD3 document number using MRZ check digits")
+        return candidate_line
+    return line_2
+
+
 def _normalize_mrz_candidate(line: str) -> str:
     """Repair common first-character OCR slips before MRZ line selection."""
     line = _fix_common_ocr_errors(line)
@@ -460,6 +487,7 @@ def parse_mrz(mrz_string: str) -> Optional[PassportData]:
             else:
                 # TD3: exactly 44 chars per line
                 lines = [line[:44].ljust(44, '<') for line in lines]
+                lines[1] = _repair_td3_document_number(lines[0], lines[1])
                 checker = TD3CodeChecker("\n".join(lines))
                 document_type = "passport"
                 

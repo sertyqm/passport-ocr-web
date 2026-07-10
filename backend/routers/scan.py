@@ -131,17 +131,20 @@ async def scan_passport(file: UploadFile) -> ScanResponse:
                 confidence.mrz_read = mrz_result.confidence.mrz_read
                 confidence.overall = mrz_result.confidence.overall
 
-                if mrz_result.passport_data.mrz_valid:
-                    mrz_result_success = True
-                    if mrz_result.passport_data.name: passport_data.name = mrz_result.passport_data.name
-                    if mrz_result.passport_data.passport_number: passport_data.passport_number = mrz_result.passport_data.passport_number
-                    if mrz_result.passport_data.nationality: passport_data.nationality = mrz_result.passport_data.nationality
-                    if mrz_result.passport_data.date_of_birth: passport_data.date_of_birth = mrz_result.passport_data.date_of_birth
-                    if mrz_result.passport_data.expiry_date: passport_data.expiry_date = mrz_result.passport_data.expiry_date
-                    if mrz_result.passport_data.sex: passport_data.sex = mrz_result.passport_data.sex
+                # Preserve parsed fields even when a checksum fails. The flags
+                # tell the UI that the result needs verification; blank fields
+                # give the user nothing useful and prevent the VLM fallback
+                # from improving the scan.
+                if mrz_result.passport_data.name: passport_data.name = mrz_result.passport_data.name
+                if mrz_result.passport_data.passport_number: passport_data.passport_number = mrz_result.passport_data.passport_number
+                if mrz_result.passport_data.nationality: passport_data.nationality = mrz_result.passport_data.nationality
+                if mrz_result.passport_data.date_of_birth: passport_data.date_of_birth = mrz_result.passport_data.date_of_birth
+                if mrz_result.passport_data.expiry_date: passport_data.expiry_date = mrz_result.passport_data.expiry_date
+                if mrz_result.passport_data.sex: passport_data.sex = mrz_result.passport_data.sex
+                mrz_result_success = mrz_result.passport_data.mrz_valid
 
         vlm_data = {}
-        if not mrz_result_success and not mrz_pipeline_parsed:
+        if not mrz_result_success:
             ocr = OCRService.get_instance()
             vlm_data = ocr.extract_passport_data(tmp_path)
         
